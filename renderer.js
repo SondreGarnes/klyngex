@@ -546,7 +546,7 @@ async function addTerminal(cwd, opts = {}) {
   const group = opts.group ?? pickedGroup ?? terms.get(previous)?.group;
 
   const item = document.createElement('div');
-  item.innerHTML = '<span class="dot"></span><div class="text"><div class="label"></div><div class="state"></div></div><button class="fold" hidden aria-label="Show or hide its subagents"></button><button class="hide" title="Hide from side by side. It keeps running, and shows again while you have it selected." aria-label="Hide from side by side"></button><button class="close" title="Close (Ctrl+Shift+W)" aria-label="Close terminal">×</button>';
+  item.innerHTML = '<span class="dot"></span><div class="text"><div class="label"></div><div class="state"></div></div><button class="fold" hidden aria-label="Show or hide its subagents"></button><button class="seen" title="Mark as seen: removes the blue ring until it needs you again" aria-label="Mark as seen">✓</button><button class="hide" title="Hide from side by side. It keeps running, and shows again while you have it selected." aria-label="Hide from side by side"></button><button class="close" title="Close (Ctrl+Shift+W)" aria-label="Close terminal">×</button>';
   const subs = document.createElement('div');
   const wtRow = document.createElement('div');
   wtRow.className = 'wt';
@@ -597,6 +597,7 @@ async function addTerminal(cwd, opts = {}) {
     refresh();
     focusPane(terms.get(activeId));
   };
+  item.querySelector('.seen').onclick = (e) => { e.stopPropagation(); t.attention = false; refresh(); };
   item.querySelector('.close').onclick = (e) => { e.stopPropagation(); closeTerminal(id, true); };
 
   // Drag a sidebar entry onto another to take its place (Ctrl+Shift+Up/Down does the same).
