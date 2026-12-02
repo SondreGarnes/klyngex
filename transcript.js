@@ -11,6 +11,18 @@ function subagentFile(projectsDir, transcriptPath, agentId) {
   return file.startsWith(path.resolve(projectsDir) + path.sep) ? file : null;
 }
 
+// The session's own transcript, or null unless it is a .jsonl inside projectsDir.
+function sessionFile(projectsDir, transcriptPath) {
+  if (!/\.jsonl$/i.test(String(transcriptPath))) return null;
+  const file = path.resolve(String(transcriptPath));
+  return file.startsWith(path.resolve(projectsDir) + path.sep) ? file : null;
+}
+
+// Ids of the background tasks Claude Code has told the agent are over (done, failed or killed).
+function endedTasks(text) {
+  return new Set([...text.matchAll(/<task-id>([\w-]+)<\/task-id>/g)].map((m) => m[1]));
+}
+
 // kind: 'prompt' (what the agent was asked), 'text' (what it said), 'tool' (a tool it called).
 // shortcut: tool results and thinking are left out, add them if the view feels too thin.
 function entriesOf(text) {
@@ -33,4 +45,4 @@ function entriesOf(text) {
   return out;
 }
 
-module.exports = { subagentFile, entriesOf };
+module.exports = { subagentFile, sessionFile, endedTasks, entriesOf };

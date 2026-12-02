@@ -42,8 +42,19 @@ function onTick(t, now, cursor) {
 // Events from claude-hooks.json: start, working (prompt submitted), notify (permission
 // prompt or idle reminder; kind is Claude Code's notification_type), stop (turn finished),
 // end (claude exited).
-function onHook(t, event, now, kind) {
+// running: subagents started in the background and not yet stopped. A turn that ends while
+// they run is the agent waiting for them, not for you: it is flagged at the turn after they
+// report back. Background shells do not count: a dev server never ends.
+function onHook(t, event, now, kind, running = 0) {
   t.unseen = false;
+  if (event === 'stop' && running) {
+    t.hooked = true;
+    t.held = true;
+    return;
+  }
+  // The idle reminder while held is that same wait; a permission prompt is not.
+  if (event === 'notify' && t.held && kind !== 'permission_prompt') return;
+  t.held = false;
   if (event === 'end') {
     t.hooked = false;
     t.attention = false;
@@ -68,7 +79,7 @@ function onHook(t, event, now, kind) {
 }
 
 function statusOf(t) {
-  return t.attention ? 'attention' : t.exited ? 'exited' : t.busy ? 'working' : 'idle';
+  return t.attention ? 'attention' : t.exited ? 'exited' : t.busy || t.held ? 'working' : 'idle';
 }
 
 // Side by side shows the selected terminal's group. A hidden terminal only shows while it is the selected one.

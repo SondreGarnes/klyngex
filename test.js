@@ -104,6 +104,20 @@ onHook(w, 'working', 62000);
 onHook(w, 'notify', 63000, 'permission_prompt');
 assert.equal(w.why, 'needs permission');
 assert.equal(w.keyClears, true);
+// A turn that ends with background subagents running is waiting on them, not on you.
+const b = {};
+onHook(b, 'working', 0);
+onHook(b, 'stop', 1000, undefined, 2);
+assert.equal(statusOf(b), 'working');
+onHook(b, 'notify', 61000, 'idle_prompt', 2); // idle reminder: still waiting
+assert.equal(statusOf(b), 'working');
+onHook(b, 'stop', 90000, undefined, 0); // the turn after they reported back
+assert.equal(statusOf(b), 'attention');
+assert.equal(b.why, 'finished');
+onHook(b, 'working', 91000);
+onHook(b, 'stop', 92000, undefined, 1);
+onHook(b, 'notify', 93000, 'permission_prompt', 1); // a subagent asking does need you
+assert.equal(b.why, 'needs permission');
 const q = { atPrompt: true };
 onOutput(q, 0, false);
 onTick(q, QUIET_MS);
@@ -142,7 +156,7 @@ assert.deepEqual(uninstall(install({}, ours)), {});
 for (const entries of Object.values(ours)) assert.ok(entries[0].hooks[0].command.includes('KLYNGEX_HOOK;if(u)'));
 
 // --- Subagent transcripts ---
-const { subagentFile, entriesOf } = require('./transcript');
+const { subagentFile, sessionFile, endedTasks, entriesOf } = require('./transcript');
 const path = require('path');
 const projects = path.resolve('/home/.claude/projects');
 const session = path.join(projects, 'proj', 'abc.jsonl');
@@ -150,6 +164,11 @@ assert.equal(subagentFile(projects, session, 'a1b2'), path.join(projects, 'proj'
 assert.equal(subagentFile(projects, session, '../../x'), null); // agent id cannot walk out
 assert.equal(subagentFile(projects, path.resolve('/etc/abc.jsonl'), 'a1b2'), null); // nor can the path
 assert.equal(subagentFile(projects, undefined, 'a1b2'), null);
+assert.equal(sessionFile(projects, session), session);
+assert.equal(sessionFile(projects, path.join(projects, '..', 'x.jsonl')), null);
+assert.equal(sessionFile(projects, undefined), null);
+// A background task is over once its notification is in the transcript, as JSON-escaped text.
+assert.deepEqual([...endedTasks('{"content":"<task-notification>\n<task-id>b1x</task-id>\n<status>completed</status>"}\n')], ['b1x']);
 const lines = [
   { type: 'user', message: { role: 'user', content: 'find the bug' } },
   { type: 'user', message: { role: 'user', content: '<system-reminder>\nnot the prompt' } },

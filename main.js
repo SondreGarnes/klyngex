@@ -7,7 +7,7 @@ const path = require('path');
 const pty = require('@lydell/node-pty');
 const { autoUpdater } = require('electron-updater');
 const { isInstalled, install, uninstall } = require('./hooks-install');
-const { subagentFile, entriesOf } = require('./transcript');
+const { subagentFile, sessionFile, endedTasks, entriesOf } = require('./transcript');
 const worktree = require('./worktree');
 
 const hooksFile = path.join(__dirname, 'claude-hooks.json');
@@ -22,6 +22,8 @@ const cwds = new Map();
 // "<terminal id>/<agent id>" -> that subagent's transcript file. The renderer only ever names
 // a subagent by these two ids; the path is worked out and checked here.
 const subFiles = new Map();
+// Terminal id -> Map of background shell task id -> what it runs, until Claude Code reports it over.
+const shells = new Map();
 const READ_CHUNK = 4 * 1024 * 1024;
 let win;
 let nextId = 1;
@@ -59,7 +61,18 @@ const hookServer = http.createServer((req, res) => {
       const input = d.tool_input && typeof d.tool_input === 'object' ? d.tool_input : {};
       const text = (v) => (typeof v === 'string' ? v : undefined);
       const detail = text(input.command) ?? text(input.file_path) ?? text(input.notebook_path) ?? text(input.url) ?? '';
+      // A background shell: hooks say when it starts, only the transcript says when it is over.
+      const sh = shells.get(Number(id)) || new Map();
+      shells.set(Number(id), sh);
+      const bg = d.tool_response?.backgroundTaskId;
+      if (event === 'tool' && typeof bg === 'string' && /^[\w-]{1,40}$/.test(bg)) sh.set(bg, (text(input.description) ?? detail).slice(0, 200));
+      if (event === 'end' || event === 'start') sh.clear();
+      else if (sh.size && (event === 'stop' || event === 'working')) {
+        const file = sessionFile(path.join(claudeDir(), 'projects'), d.transcript_path);
+        try { if (file) for (const task of endedTasks(fs.readFileSync(file, 'utf8'))) sh.delete(task); } catch {}
+      }
       send('hook', Number(id), event, {
+        shells: [...sh.values()],
         session: d.session_id, kind: d.notification_type, cwd: d.cwd, agent,
         tool: text(d.tool_name)?.slice(0, 80),
         file: (text(input.file_path) ?? text(input.notebook_path))?.slice(0, 1000),
@@ -210,6 +223,7 @@ ipcMain.handle('pty:create', (_e, { cwd, cols, rows, agent, resume }) => {
   p.onExit(() => {
     ptys.delete(id);
     cwds.delete(id);
+    shells.delete(id);
     for (const key of subFiles.keys()) if (key.startsWith(`${id}/`)) subFiles.delete(key);
     send('pty:exit', id);
   });

@@ -97,7 +97,7 @@ function refresh() {
     t.el.classList.toggle('attention', s === 'attention');
     t.el.classList.toggle('zoomed', t.id === zoomId);
     const running = [...t.agents.values()].filter((a) => !a.done).length;
-    t.state.textContent = text + (running ? ` · ${running} agent${running > 1 ? 's' : ''}` : '') + (did ? ` · ${did}` : '')
+    t.state.textContent = text + (running ? ` · ${running} agent${running > 1 ? 's' : ''}` : '') + (t.shells.length ? ` · ${plural(t.shells.length, 'shell')}` : '') + (did ? ` · ${did}` : '')
       + (c ? ` · ⚠ ${baseName(c.file)} is also edited by ${nameOf(c.other)}` : '');
     const a = t.viewing && (t.viewing.doc || t.agents.get(t.viewing.agent));
     t.head.textContent = a
@@ -403,7 +403,7 @@ function openDoc(t, title, text) {
 
 // --- Subagents: the folder under a Claude Code terminal and the read-only view of one ---
 function renderSubs(t) {
-  t.fold.hidden = !t.agents.size;
+  t.fold.hidden = !t.agents.size && !t.shells.length;
   t.fold.textContent = t.folded ? '▸' : '▾';
   t.fold.setAttribute('aria-expanded', String(!t.folded));
   t.subs.replaceChildren(...(t.folded ? [] : [...t.agents].map(([agent, a]) => {
@@ -414,7 +414,15 @@ function renderSubs(t) {
     row.title = `${a.type}, ${a.done ? 'done' : 'running'}. Click to read along.`;
     row.onclick = () => openSub(t, agent);
     return row;
-  })));
+  }).concat(t.shells.map((what) => {
+    // Nothing to read along with: Claude Code keeps the shell's output to itself.
+    const row = document.createElement('div');
+    row.className = 'subrow working';
+    row.innerHTML = '<span class="dot"></span><span class="label"></span>';
+    row.lastChild.textContent = `$ ${what}`;
+    row.title = `Background shell, running: ${what}`;
+    return row;
+  }))));
 }
 
 function openSub(t, agent) {
@@ -554,7 +562,7 @@ async function addTerminal(cwd, opts = {}) {
     id, cwd: created.cwd, name: opts.name, session: opts.resume, term,
     group: groups.includes(group) ? group : '', hidden: opts.hidden, hide: item.querySelector('.hide'), fit, search, el, item, label,
     head: el.querySelector('.head'), state: item.querySelector('.state'),
-    subs, sub, fold: item.querySelector('.fold'), agents: new Map(),
+    subs, sub, fold: item.querySelector('.fold'), agents: new Map(), shells: [],
     wtRow, edits: new Map(), turn: { files: new Set(), cmds: 0 },
   };
   terms.set(id, t);
@@ -667,6 +675,7 @@ api.onData((id, data) => {
 api.onHook((id, event, info) => {
   const t = terms.get(id);
   if (!t) return;
+  if (String(info.shells) !== String(t.shells)) { t.shells = info.shells; renderSubs(t); }
   if (info.agent) {
     // Subagents say nothing about whether the terminal needs you, so status.js never sees them.
     if (event === 'sub-start') {
@@ -707,7 +716,7 @@ api.onHook((id, event, info) => {
     }
     renderSubs(t);
   }
-  onHook(t, event, Date.now(), info.kind);
+  onHook(t, event, Date.now(), info.kind, [...t.agents.values()].filter((a) => !a.done).length);
   // Kept so the session can be reopened after a restart; gone once claude has exited.
   t.session = event === 'end' ? undefined : info.session || t.session;
   // A worktree agent works in its own folder, which only the hook knows.
@@ -728,6 +737,7 @@ api.onExit((id) => {
   t.session = undefined;
   closeSub(t);
   t.agents.clear();
+  t.shells = [];
   t.edits.clear();
   t.ask = null;
   t.wtRow.hidden = true;
