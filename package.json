@@ -21,30 +21,16 @@
     "@xterm/addon-web-links": "^0.11.0",
     "@xterm/addon-webgl": "^0.18.0",
     "@xterm/xterm": "^5.5.0",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "7.0.0-alpha.16"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.18.0"
+    "electron": "^42.11.18",
+    "electron-builder": "27.0.0-alpha.17"
   },
   "build": {
     "appId": "com.klyngex.app",
     "productName": "Klyngex",
     "asar": false,
-    "npmRebuild": false,
-    "files": [
-      "main.js",
-      "preload.js",
-      "renderer.js",
-      "status.js",
-      "hooks-install.js",
-      "transcript.js",
-      "worktree.js",
-      "index.html",
-      "claude-hooks.json",
-      "terminal-agent-app-icons/app-icon.ico",
-      "terminal-agent-app-icons/icon_512x512.png"
-    ],
     "win": {
       "target": "nsis",
       "icon": "terminal-agent-app-icons/app-icon.ico",
@@ -54,9 +40,11 @@
       "target": "dmg",
       "icon": "terminal-agent-app-icons/app-icon.icns",
       "category": "public.app-category.developer-tools",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "artifactName": "Klyngex-${arch}.${ext}"
+      "artifactName": "Klyngex-${arch}.${ext}",
+      "sign": {
+        "identity": "-",
+        "hardenedRuntime": false
+      }
     },
     "linux": {
       "target": "AppImage",
@@ -69,6 +57,27 @@
       "owner": "SondreGarnes",
       "repo": "klyngex",
       "releaseType": "release"
+    },
+    "nativeModules": {
+      "npmRebuild": false
+    },
+    "fileOptions": {
+      "files": [
+        "main.js",
+        "preload.js",
+        "renderer.js",
+        "status.js",
+        "hooks-install.js",
+        "transcript.js",
+        "worktree.js",
+        "index.html",
+        "claude-hooks.json",
+        "terminal-agent-app-icons/app-icon.ico",
+        "terminal-agent-app-icons/icon_512x512.png"
+      ]
     }
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

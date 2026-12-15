@@ -1,0 +1,38 @@
+name: Package check
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'build/**'
+      - '.github/workflows/package-check.yml'
+      - '.github/workflows/release.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -- --win --publish never
+      - shell: bash
+        run: |
+          test -s dist/Klyngex-Setup.exe
+          test -s dist/Klyngex-Setup.exe.blockmap
+          test -s dist/latest.yml
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -- --mac --arm64 --publish never
+      - run: test -s dist/Klyngex-arm64.dmg
