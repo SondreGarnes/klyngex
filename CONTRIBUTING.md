@@ -4,7 +4,7 @@ Thanks for wanting to help. Klyngex is small on purpose, so this guide is too.
 
 ## Running it
 
-You need [Node.js](https://nodejs.org) 20 or newer. Klyngex is developed on Windows; it also runs on macOS.
+You need [Node.js](https://nodejs.org) 22.12 or newer. Klyngex is developed on Windows; it also runs on macOS.
 
 ```
 git clone https://github.com/SondreGarnes/klyngex.git

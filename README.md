@@ -38,7 +38,7 @@ The Windows installer also adds two commands, `klyngex` and the shorter `kx`. Ty
 
 ## Run from source
 
-Requires [Node.js](https://nodejs.org) 20 or newer. The agent buttons also need [Claude Code](https://claude.com/claude-code) on your PATH.
+Requires [Node.js](https://nodejs.org) 22.12 or newer. The agent buttons also need [Claude Code](https://claude.com/claude-code) on your PATH.
 
 ```
 git clone https://github.com/SondreGarnes/klyngex.git
